@@ -1,0 +1,49 @@
+# src/main/resources/application.yml
+server:
+  port: 8083
+
+spring:
+  application:
+    name: traceability-service
+
+  # Configuration de la Base de Données (PostgreSQL)
+  datasource:
+    url: jdbc:postgresql://db-traceability:5432/db_traceability # CORRIGÉ
+    username: haroun
+    password: passer
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  # Configuration OAuth2 / Keycloak (DÉJÀ CORRECT)
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak-server:8080/realms/agri-realm
+
+  # Configuration RabbitMQ (DÉJÀ CORRECT)
+  rabbitmq:
+    host: rabbitmq-service
+    port: 5672
+    username: haroun
+    password: passer
+
+# Propriétés spécifiques du service
+traceability:
+  queue: lot.events.queue
+
+# NOUVELLE SECTION pour définir explicitement les queues écoutées par le listener
+queues:
+  lot-ready: lot.ready.queue
+  traceability-event: traceability.sync.queue
+
+# Configuration BLOCKCHAIN
+blockchain:
+  url: http://blockchain-node:8545 # CORRIGÉ
+  rpc-url: http://blockchain-node:8545 # CORRIGÉ
+  contract-address: '0x1234567890abcdef1234567890abcdef12345678'
+  wallet-private-key: '0x20079cd5beb572b966e0eb67967b810efcddbaaccc8801beb99d73e91d35fff6'

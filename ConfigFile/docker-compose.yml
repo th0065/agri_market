@@ -1,0 +1,350 @@
+
+
+services:
+
+  # =========================================================================
+  # BASES DE DONNÉES DÉDIÉES (6 SERVICES POSTGRESQL)
+  # =========================================================================
+
+  db-auth:
+    image: postgres:16-alpine
+    container_name: db-auth
+    restart: unless-stopped
+    ports:
+      - "5431:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: db_auth
+    volumes:
+      - auth_db_data:/var/lib/postgresql/data
+    networks:
+      - isi_agri_network
+
+  db-product:
+    image: postgres:16-alpine
+    container_name: db-product
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: db_product
+    volumes:
+      - product_db_data:/var/lib/postgresql/data
+    networks:
+      - isi_agri_network
+
+  db-order:
+    image: postgres:16-alpine
+    container_name: db-order
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: db_order
+    volumes:
+      - order_db_data:/var/lib/postgresql/data
+    networks:
+      - isi_agri_network
+
+  db-sync:
+    image: postgres:16-alpine
+    container_name: db-sync
+    restart: unless-stopped
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: db_sync
+    volumes:
+      - sync_db_data:/var/lib/postgresql/data
+    networks:
+      - isi_agri_network
+
+  db-traceability:
+    image: postgres:16-alpine
+    container_name: db-traceability
+    restart: unless-stopped
+    ports:
+      - "5435:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: db_traceability
+    volumes:
+      - traceability_db_data:/var/lib/postgresql/data
+    networks:
+      - isi_agri_network
+
+  db-notifications:
+    image: postgres:16-alpine
+    container_name: db-notifications
+    restart: unless-stopped
+    ports:
+      - "5436:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: db_notifications
+    volumes:
+      - notifications_db_data:/var/lib/postgresql/data
+    networks:
+      - isi_agri_network
+
+
+  # =========================================================================
+  # AUTRES SERVICES
+  # =========================================================================
+
+  rabbitmq-service:
+    image: rabbitmq:3-management-alpine
+    container_name: rabbitmq-service
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    networks:
+      - isi_agri_network
+
+  keycloak-server:
+    image: quay.io/keycloak/keycloak:25.0.1
+    container_name: keycloak-server
+    restart: unless-stopped
+    command: start-dev --import-realm --hostname keycloak-server --http-port 8080 --db postgres --db-url-host db-auth --db-url-database db_auth --db-username ${POSTGRES_USER} --db-password ${POSTGRES_PASSWORD}
+    ports:
+      - "8080:8080"
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_USER}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_PASSWORD}
+    depends_on:
+      - db-auth
+    networks:
+      - isi_agri_network
+
+  blockchain-node:
+    image: trufflesuite/ganache-cli:latest
+    container_name: ganache-blockchain-node
+    restart: unless-stopped
+    ports:
+      - "8545:8545"
+    command: >
+      ganache-cli
+      --port 8545
+      --gasLimit 8000000
+      --accounts 10
+      --defaultBalanceEther 1000
+      --mnemonic "agri isi senegal dev seed"
+    networks:
+      - isi_agri_network
+
+  couchdb-server:
+    image: couchdb:3.3.3
+    container_name: couchdb-server
+    restart: unless-stopped
+    ports:
+      - "5984:5984"
+    environment:
+      COUCHDB_USER: ${POSTGRES_USER}
+      COUCHDB_PASSWORD: ${POSTGRES_PASSWORD}
+    networks:
+      - isi_agri_network
+
+  minio-service:
+    image: minio/minio
+    container_name: minio-service
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY}
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - isi_agri_network
+
+  mailhog:
+    image: mailhog/mailhog
+    container_name: mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - isi_agri_network
+
+  # =========================================================================
+  # MICROSERVICES (USANT LES IMAGES EXISTANTES)
+  # =========================================================================
+
+  auth-service:
+    image: auth-service:latest
+    container_name: auth-service
+    ports:
+      - "8081:8081"
+    environment:
+      - server.port=8081
+      - spring.datasource.url=jdbc:postgresql://db-auth:5432/db_auth
+      - spring.datasource.username=${POSTGRES_USER}
+      - spring.datasource.password=${POSTGRES_PASSWORD}
+      - spring.security.oauth2.resourceserver.jwt.issuer-uri=http://keycloak-server:8080/realms/agri-realm
+    depends_on:
+      - db-auth
+      - keycloak-server
+    networks:
+      - isi_agri_network
+
+  product-service:
+    image: product-service:latest
+    container_name: product-service
+    ports:
+      - "8082:8082"
+    environment:
+      - server.port=8082
+      - spring.datasource.url=jdbc:postgresql://db-product:5432/db_product
+      - spring.datasource.username=${POSTGRES_USER}
+      - spring.datasource.password=${POSTGRES_PASSWORD}
+      - spring.rabbitmq.host=rabbitmq-service
+      - spring.rabbitmq.username=${RABBITMQ_USER}
+      - spring.rabbitmq.password=${RABBITMQ_PASSWORD}
+      - spring.security.oauth2.resourceserver.jwt.issuer-uri=http://keycloak-server:8080/realms/agri-realm
+      - minio.endpoint=http://minio-service:9000
+      - minio.access-key=${MINIO_ACCESS_KEY}
+      - minio.secret-key=${MINIO_SECRET_KEY}
+      - minio.bucket-name=senegal-agriculture-storage
+      - traceability.exchange=lot.events.exchange
+      - traceability.routing-key=lot.ready
+    depends_on:
+      - db-product
+      - rabbitmq-service
+      - minio-service
+    networks:
+      - isi_agri_network
+
+  traceability-service:
+    image: traceability-service:latest
+    container_name: traceability-service
+    ports:
+      - "8083:8083"
+    environment:
+      - server.port=8083
+      - spring.datasource.url=jdbc:postgresql://db-traceability:5432/db_traceability
+      - spring.datasource.username=${POSTGRES_USER}
+      - spring.datasource.password=${POSTGRES_PASSWORD}
+      - spring.rabbitmq.host=rabbitmq-service
+      - spring.rabbitmq.username=${RABBITMQ_USER}
+      - spring.rabbitmq.password=${RABBITMQ_PASSWORD}
+      - spring.security.oauth2.resourceserver.jwt.issuer-uri=http://keycloak-server:8080/realms/agri-realm
+      - BLOCKCHAIN_KEY=${BLOCKCHAIN_KEY}
+      - blockchain.url=http://blockchain-node:8545
+      - blockchain.wallet-private-key=${BLOCKCHAIN_KEY}
+    depends_on:
+      - db-traceability
+      - rabbitmq-service
+      - blockchain-node
+    networks:
+      - isi_agri_network
+
+  sync-service:
+    image: sync-service:latest
+    container_name: sync-service
+    ports:
+      - "8084:8084"
+    environment:
+      - server.port=8084
+      - spring.datasource.url=jdbc:postgresql://db-sync:5432/db_sync
+      - spring.datasource.username=${POSTGRES_USER}
+      - spring.datasource.password=${POSTGRES_PASSWORD}
+      - spring.rabbitmq.host=rabbitmq-service
+      - spring.rabbitmq.username=${RABBITMQ_USER}
+      - spring.rabbitmq.password=${RABBITMQ_PASSWORD}
+      - spring.security.oauth2.resourceserver.jwt.issuer-uri=http://keycloak-server:8080/realms/agri-realm
+      - couchdb.url=http://couchdb-server:5984
+      - couchdb.username=${POSTGRES_USER}
+      - couchdb.password=${POSTGRES_PASSWORD}
+    depends_on:
+      - db-sync
+      - couchdb-server
+      - rabbitmq-service
+    networks:
+      - isi_agri_network
+
+  order-service:
+    image: order-service:latest
+    container_name: order-service
+    ports:
+      - "8085:8085"
+    environment:
+      - server.port=8085
+      - spring.datasource.url=jdbc:postgresql://db-order:5432/db_order
+      - spring.datasource.username=${POSTGRES_USER}
+      - spring.datasource.password=${POSTGRES_PASSWORD}
+      - spring.rabbitmq.host=rabbitmq-service
+      - spring.rabbitmq.username=${RABBITMQ_USER}
+      - spring.rabbitmq.password=${RABBITMQ_PASSWORD}
+      - spring.security.oauth2.resourceserver.jwt.issuer-uri=http://keycloak-server:8080/realms/agri-realm
+      - clients.product-service.url=http://product-service:8082/api/v1/products
+      - BLOCKCHAIN_KEY=${BLOCKCHAIN_KEY}
+      - blockchain.url=http://blockchain-node:8545
+      - blockchain.wallet-private-key=${BLOCKCHAIN_KEY}
+    depends_on:
+      - db-order
+      - rabbitmq-service
+      - blockchain-node
+      - product-service
+    networks:
+      - isi_agri_network
+
+  notification-service:
+    image: notification-service:latest
+    container_name: notification-service
+    ports:
+      - "8086:8086"
+    environment:
+      - server.port=8086
+      - spring.datasource.url=jdbc:postgresql://db-notifications:5432/db_notifications
+      - spring.datasource.username=${POSTGRES_USER}
+      - spring.datasource.password=${POSTGRES_PASSWORD}
+      - spring.rabbitmq.host=rabbitmq-service
+      - spring.rabbitmq.username=${RABBITMQ_USER}
+      - spring.rabbitmq.password=${RABBITMQ_PASSWORD}
+      - spring.security.oauth2.resourceserver.jwt.issuer-uri=http://keycloak-server:8080/realms/agri-realm
+      - spring.mail.host=mailhog
+      - spring.mail.port=1025
+      - spring.mail.username=${POSTGRES_USER}
+      - spring.mail.password=${POSTGRES_PASSWORD}
+    depends_on:
+      - db-notifications
+      - rabbitmq-service
+      - mailhog
+    networks:
+      - isi_agri_network
+
+# =========================================================================
+# VOLUMES
+# =========================================================================
+volumes:
+  auth_db_data:
+  product_db_data:
+  order_db_data:
+  sync_db_data:
+  traceability_db_data:
+  notifications_db_data:
+  kong_db_data:
+  minio_data:
+
+# =========================================================================
+# RESEAU
+# =========================================================================
+networks:
+  isi_agri_network:
+    external: true

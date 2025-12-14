@@ -1,0 +1,59 @@
+# notification-service/src/main/resources/application.yml
+server:
+  port: 8086 # Un port libre pour les notifications
+
+spring:
+  application:
+    name: notification-service
+
+  # Base de Données (PostgreSQL)
+  datasource:
+    url: jdbc:postgresql://localhost:5436/db_notifications
+    username: haroun
+    password: passer
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  # Configuration OAuth2 / Keycloak
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8080/realms/agri-realm
+
+  # Communication Asynchrone (RabbitMQ)
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: haroun
+    password: passer
+    listener:
+      simple:
+        acknowledge-mode: auto
+
+  # Configuration SMTP pour l'envoi d'E-mails
+  mail:
+    host: smtp.mailserver.com # Ex: smtp.sendgrid.net, smtp.gmail.com, etc.
+    port: 587
+    username: haroun
+    password: passer
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+# Section lue par les annotations @Value dans RabbitMQConfig.java
+queues:
+  order-events: order.events.queue
+  traceability-events: traceability.events.queue
+
+# Section lue par les annotations @Value dans RabbitMQConfig.java
+exchanges:
+  order-exchange: order.events.exchange
+  traceability-exchange: traceability.events.exchange # Événements du traceability-service (ANCHOR_SUCCESS)

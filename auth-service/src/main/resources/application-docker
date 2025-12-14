@@ -1,0 +1,48 @@
+# src/main/resources/application.yml
+server:
+  port: 8081 # Harmonisé avec le port 8081 exposé dans docker-compose
+
+spring:
+  application:
+    name: auth-service
+  datasource:
+    # Utilise le nom du service Docker Compose et le port interne PostgreSQL
+    url: jdbc:postgresql://db-auth:5432/db_auth
+    username: haroun
+    password: passer
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  # Configuration du Serveur de Ressources OAuth2 (Keycloak)
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Utilise le nom du service Docker Compose pour Keycloak
+          issuer-uri: http://keycloak-server:8080/realms/agri-realm
+          jwk-set-uri: http://keycloak-server:8080/realms/agri-realm/protocol/openid-connect/certs
+          audience: agri-client
+
+# Configuration Keycloak spécifique
+keycloak:
+  # Utilise le nom du service Docker Compose pour Keycloak
+  auth-server-url: http://keycloak-server:8080
+  realm: agri-realm
+  resource: agri-client
+  credentials:
+    secret: ATyWoo124qSi8RwMssNh3VIZmjXyUR1c
+  ssl-required: external
+  bearer-only: true
+  use-resource-role-mappings: true
+  public-client: false
+  confidential-port: 0
+
+logging:
+  level:
+    org.springframework.security: DEBUG

@@ -1,0 +1,44 @@
+# src/main/resources/application.yml
+server:
+  port: 8082
+
+spring:
+  application:
+    name: product-service
+
+  # Configuration de la Base de Données (PostgreSQL)
+  datasource:
+    url: jdbc:postgresql://db-product:5432/db_product  # CORRIGÉ : Utiliser le nom du service DB
+    username: haroun
+    password: passer
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  # Configuration OAuth2 / Keycloak
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak-server:8080/realms/agri-realm # CORRIGÉ : Utiliser le nom du service Keycloak
+
+  # Configuration RabbitMQ
+  rabbitmq:
+    host: rabbitmq-service # CORRIGÉ : Utiliser le nom du service RabbitMQ
+    port: 5672
+    username: haroun
+    password: passer
+
+minio:
+  endpoint: http://minio-service:9000 # CORRIGÉ : Utiliser le nom du service MinIO
+  access-key: haroun
+  secret-key: passer123
+  bucket-name: senegal-agriculture-storage
+  region: us-east-1
+
+traceability:
+  exchange: lot.events.exchange
+  routing-key: lot.ready

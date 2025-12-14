@@ -1,0 +1,59 @@
+# src/main/resources/application.yml
+server:
+  port: 8086
+
+spring:
+  application:
+    name: notification-service
+
+  # Base de Données (PostgreSQL)
+  datasource:
+    url: jdbc:postgresql://db-notifications:5432/db_notifications # CORRIGÉ
+    username: haroun
+    password: passer
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  # Configuration OAuth2 / Keycloak
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak-server:8080/realms/agri-realm # CORRIGÉ
+
+  # Communication Asynchrone (RabbitMQ)
+  rabbitmq:
+    host: rabbitmq-service # CORRIGÉ
+    port: 5672
+    username: haroun
+    password: passer
+    listener:
+      simple:
+        acknowledge-mode: auto
+
+  # Configuration SMTP pour l'envoi d'E-mails (Utilisation de MailHog)
+  mail:
+    host: mailhog # CORRIGÉ
+    port: 1025 # CORRIGÉ (Port SMTP de MailHog)
+    username: haroun
+    password: passer
+    properties:
+      mail:
+        smtp:
+          auth: false # Non nécessaire avec MailHog en local
+          starttls:
+            enable: false # Non nécessaire avec MailHog en local
+
+# Section lue par les annotations @Value dans RabbitMQConfig.java
+queues:
+  order-events: order.events.queue
+  traceability-events: traceability.events.queue
+
+# Section lue par les annotations @Value dans RabbitMQConfig.java
+exchanges:
+  order-exchange: order.events.exchange
+  traceability-exchange: traceability.events.exchange

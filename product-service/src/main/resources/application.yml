@@ -1,0 +1,52 @@
+# src/main/resources/application.yml
+server:
+  port: 8082 # Port du microservice Lots & Stock
+
+spring:
+  application:
+    name: product-service
+
+  # Configuration de la Base de Données (PostgreSQL)
+  datasource:
+    url: jdbc:postgresql://localhost:5432/db_product
+    username: haroun
+    password: passer
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  # Configuration OAuth2 / Keycloak
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8080/realms/agri-realm
+
+  # Configuration RabbitMQ (pour envoyer les événements de traçabilité/stock)
+  rabbitmq:
+    host: localhost # Nom du service RabbitMQ dans K8s
+    port: 5672
+    username: haroun
+    password: passer
+
+
+
+
+# src/main/resources/application.yml
+# ... (Configuration Spring, DB, Keycloak, RabbitMQ inchangée) ...
+
+# product-service/src/main/resources/application.yml
+
+minio:
+  endpoint: http://0.0.0.0:9000
+  access-key: haroun          # Corrigé pour correspondre à MINIO_ROOT_USER
+  secret-key: passer123       # Corrigé pour correspondre à MINIO_ROOT_PASSWORD
+  bucket-name: senegal-agriculture-storage
+  region: us-east-1
+
+traceability:
+  exchange: lot.events.exchange
+  routing-key: lot.ready # Changement de l'événement de publication

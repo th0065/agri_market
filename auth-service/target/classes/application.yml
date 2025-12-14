@@ -1,0 +1,45 @@
+# src/main/resources/application.yml
+server:
+  port: 8091 # Port du microservice, Kong redirigera ici
+
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: jdbc:postgresql://localhost:5431/db_auth # Assurez-vous que le nom du service est correct dans votre environnement Kubernetes/Docker
+    username: haroun
+    password: passer
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update # Utiliser 'create' pour la première fois, puis 'update'
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  # Configuration du Serveur de Ressources OAuth2 (Keycloak)
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8080/realms/agri-realm  # URL de ton Keycloak Realm
+          jwk-set-uri: http://localhost:8080/realms/agri-realm/protocol/openid-connect/certs
+          audience: agri-client  # Important pour vérifier l'audience du token
+
+# Configuration Keycloak spécifique
+keycloak:
+  auth-server-url: http://localhost:8080
+  realm: agri-realm
+  resource: agri-client
+  credentials:
+    secret: ATyWoo124qSi8RwMssNh3VIZmjXyUR1c
+  ssl-required: external
+  bearer-only: true
+  use-resource-role-mappings: true
+  public-client: false
+  confidential-port: 0
+
+logging:
+  level:
+    org.springframework.security: DEBUG

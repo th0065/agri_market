@@ -1,0 +1,45 @@
+# src/main/resources/application.yml
+server:
+  port: 8084 # Port du microservice Synchronisation
+
+spring:
+  application:
+    name: sync-service
+
+  # Configuration de la Base de Données (PostgreSQL - Métadonnées de synchro)
+  datasource:
+    url: jdbc:postgresql://localhost:5434/db_sync
+    username: haroun
+    password: passer
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  # Configuration OAuth2 / Keycloak
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8080/realms/agri-realm
+
+  # Configuration RabbitMQ (pour PUBLIER l'événement de traçabilité)
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: haroun
+    password: passer
+
+# Configuration de la base de données CouchDB/Cloudant (Server-side)
+couchdb:
+  url: http://0.0.0.0:5984/ # L'URL de votre base CouchDB (ex: dans Kubernetes/Docker Compose)
+  database-name: data_sync # La base de données qui reçoit la réplication PouchDB
+  username: haroun
+  password: passer
+
+# Configuration des événements de traçabilité
+traceability:
+  exchange: traceability.events.exchange
+  routing-key: traceability.event # Événement consommé par traceability-service

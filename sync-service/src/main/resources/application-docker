@@ -1,0 +1,52 @@
+# src/main/resources/application.yml
+server:
+  port: 8084
+
+spring:
+  application:
+    name: sync-service
+
+  # Configuration de la Base de Données (PostgreSQL - Métadonnées de synchro)
+  datasource:
+    url: jdbc:postgresql://db-sync:5432/db_sync # CORRIGÉ
+    username: haroun
+    password: passer
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  # Configuration OAuth2 / Keycloak
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak-server:8080/realms/agri-realm # CORRIGÉ
+
+  # Configuration RabbitMQ
+  rabbitmq:
+    host: rabbitmq-service # CORRIGÉ
+    port: 5672
+    username: haroun
+    password: passer
+
+# Configuration de la base de données CouchDB/Cloudant (Server-side)
+couchdb:
+  url: http://couchdb-server:5984/ # CORRIGÉ
+  database-name: data_sync
+  username: haroun
+  password: passer # Assurez-vous que c'est le même que COUCHDB_PASSWORD dans docker-compose
+# ... (le reste est inchangé)
+
+
+
+# src/main/resources/application.yml
+
+# ... (Sections datasource, security, rabbitmq, couchdb sont OK)
+
+# Configuration des événements de traçabilité (NÉCESSAIRE POUR LA DÉPENDANCE MANQUANTE)
+traceability:
+  exchange: traceability.events.exchange
+  routing-key: traceability.event

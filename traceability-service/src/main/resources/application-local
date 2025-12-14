@@ -1,0 +1,50 @@
+# src/main/resources/application.yml
+server:
+  port: 8083 # Port du microservice Traçabilité
+
+spring:
+  application:
+    name: traceability-service
+
+  # Configuration de la Base de Données (PostgreSQL)
+  datasource:
+    url: jdbc:postgresql://localhost:5435/db_traceability
+    username: haroun
+    password: passer
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  # Configuration OAuth2 / Keycloak
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak-server:8080/realms/agri-realm
+
+  # Configuration RabbitMQ (pour ÉCOUTER les événements)
+  rabbitmq:
+    host: rabbitmq-service
+    port: 5672
+    username: haroun
+    password: passer
+
+# Propriétés spécifiques du service
+traceability:
+  queue: lot.events.queue # Cette clé n'est plus utilisée, mais peut servir de valeur par défaut
+
+# NOUVELLE SECTION pour définir explicitement les queues écoutées par le listener
+queues:
+  lot-ready: lot.ready.queue        # Nom de la queue pour l'événement LOT_READY (à confirmer avec Product-Service)
+  traceability-event: traceability.sync.queue # Nom de la queue pour les événements de synchronisation (à confirmer avec Sync-Service)
+# Configuration BLOCKCHAIN (Adresse du nœud et du Smart Contract)
+blockchain:
+  url: http://0.0.0.0:8545
+  # Adresse RPC de votre nœud Ganache (écoutant sur le port 8545 localement)
+  rpc-url: http://0.0.0.0:8545
+  contract-address: '0x1234567890abcdef1234567890abcdef12345678' # Adresse déployée du Smart Contract d'Ancrage (à remplacer après déploiement)
+  # Clé privée du COMPTE (0) Ganache pour la signature des transactions
+  wallet-private-key: '0x20079cd5beb572b966e0eb67967b810efcddbaaccc8801beb99d73e91d35fff6' # ATTENTION : Clé de test, à sécuriser en production.# Clé privée de la signature de transaction (à sécuriser en production)
